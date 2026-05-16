@@ -1,0 +1,14 @@
+{
+  "en": {
+    "colorx.name": "ColorX",
+    "colorx.doIt": "do it [SCRIPT]"
+  },
+  "ja": {
+    "colorx.name": "ColorX",
+    "colorx.doIt": "[SCRIPT] を実行する"
+  },
+  "ja-Hira": {
+    "colorx.name": "ColorX",
+    "colorx.doIt": "[SCRIPT] をじっこうする"
+  }
+}

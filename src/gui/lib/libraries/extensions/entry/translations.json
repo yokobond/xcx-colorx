@@ -1,0 +1,14 @@
+{
+  "en": {
+    "colorx.entry.name": "ColorX",
+    "colorx.entry.description": "Description of this extension"
+  },
+  "ja": {
+    "colorx.entry.name": "ColorX",
+    "colorx.entry.description": "拡張機能の説明"
+  },
+  "ja-Hira": {
+    "colorx.entry.name": "ColorX",
+    "colorx.entry.description": "かくちょうきのうのせつめい"
+  }
+}
