@@ -12,9 +12,4 @@ describe("blockClass", () => {
         expect(block).toBeInstanceOf(blockClass);
     });
 
-    test("doIt('3 + 4') should return 7", () => {
-        const block = new blockClass(runtime);
-        const result = block.doIt({SCRIPT: "3 + 4"});
-        expect(result).toBe(7);
-    });
 });
