@@ -168,6 +168,26 @@ class ExtensionBlocks {
                         }
                     }
                 },
+                {
+                    opcode: 'colorBelowCostumeColor',
+                    blockType: BlockType.REPORTER,
+                    text: formatMessage({
+                        id: 'colorx.colorBelowCostumeColor',
+                        default: 'color below costume [COLOR] [COMPONENT]',
+                        description: 'get median color component below costume color'
+                    }),
+                    arguments: {
+                        COLOR: {
+                            type: ArgumentType.COLOR,
+                            defaultValue: '#ff0000'
+                        },
+                        COMPONENT: {
+                            type: ArgumentType.STRING,
+                            menu: 'COMPONENT_NO_A_MENU',
+                            defaultValue: 'R'
+                        }
+                    }
+                },
                 '---',
                 // ── Category 3: Color composition ──
                 {
@@ -337,6 +357,94 @@ class ExtensionBlocks {
         }
 
         if (rgbColors.length === 0) return 0;
+
+        // Compute median in HSV space
+        const medianHSV = computeMedianHSV(rgbColors);
+        return getMedianComponent(medianHSV, component);
+    }
+
+    /**
+     * Get the median color component below the specified color in this sprite's costume.
+     * @param {object} args - block arguments
+     * @param {string} args.COLOR - which color to look below
+     * @param {string} args.COMPONENT - which component to return
+     * @param {object} util - block utility with target reference
+     * @returns {number} component value in 0–100
+     */
+    colorBelowCostumeColor (args, util) {
+        const targetColor = parseScratchColor(args.COLOR);
+        const component = Cast.toString(args.COMPONENT).toUpperCase();
+        const renderer = this.runtime.renderer;
+        if (!renderer) return 0;
+
+        const drawableID = util.target.drawableID;
+        const drawable = renderer._allDrawables[drawableID];
+        if (!drawable) return 0;
+
+        const target = util.target;
+
+        // Get candidate drawables (everything visible except self)
+        const candidates = renderer._candidatesTouching(drawableID, renderer._visibleDrawList);
+        const bounds = renderer._touchingBounds(drawableID);
+
+        // Fallback: ghost >= 100 or fully transparent costume
+        const ghostValue = target.effects ? (target.effects.ghost || 0) : 0;
+        if (ghostValue >= 100 || bounds === null) {
+            const point = [target.x, target.y];
+            const color = new Uint8ClampedArray(3);
+            renderer.constructor.sampleColor3b(point, candidates, color);
+            const rgb = {r: color[0], g: color[1], b: color[2]};
+            return componentFromRgb(rgb, component);
+        }
+
+        drawable.updateCPURenderAttributes();
+
+        const rgbColors = [];
+        const point = [0, 0];
+        const color = new Uint8ClampedArray(3);
+        const costumeColor = new Uint8ClampedArray(4);
+
+        // Dynamic step for performance: cap at MAX_SAMPLES
+        const totalPixels = bounds.width * bounds.height;
+        const step = Math.max(1, Math.ceil(Math.sqrt(totalPixels / MAX_SAMPLES)));
+
+        const ghostMask = (renderer._shaderManager &&
+            renderer._shaderManager.constructor &&
+            renderer._shaderManager.constructor.EFFECT_INFO &&
+            renderer._shaderManager.constructor.EFFECT_INFO.ghost) ?
+            renderer._shaderManager.constructor.EFFECT_INFO.ghost.mask :
+            64; // 1 << 6
+        const effectMask = ~ghostMask;
+
+        const targetRGB = [targetColor.r, targetColor.g, targetColor.b];
+
+        const maskMatches = (a, b) => (
+            a[3] > 0 &&
+            (a[0] & 0b11111100) === (b[0] & 0b11111100) &&
+            (a[1] & 0b11111100) === (b[1] & 0b11111100) &&
+            (a[2] & 0b11111100) === (b[2] & 0b11111100)
+        );
+
+        for (let y = bounds.bottom; y <= bounds.top; y += step) {
+            for (let x = bounds.left; x <= bounds.right; x += step) {
+                point[0] = x;
+                point[1] = y;
+                if (drawable.isTouching(point)) {
+                    drawable.constructor.sampleColor4b(point, drawable, costumeColor, effectMask);
+                    if (maskMatches(costumeColor, targetRGB)) {
+                        renderer.constructor.sampleColor3b(point, candidates, color);
+                        rgbColors.push([color[0], color[1], color[2]]);
+                    }
+                }
+            }
+        }
+
+        if (rgbColors.length === 0) {
+            const fallbackPoint = [target.x, target.y];
+            renderer.constructor.sampleColor3b(fallbackPoint, candidates, color);
+            const rgb = {r: color[0], g: color[1], b: color[2]};
+            return componentFromRgb(rgb, component);
+        }
 
         // Compute median in HSV space
         const medianHSV = computeMedianHSV(rgbColors);

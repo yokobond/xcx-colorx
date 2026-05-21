@@ -26,23 +26,35 @@ scratch-editor の `RenderWebGL`, `Drawable`, `Color` ユーティリティの�
 | # | ブロック | タイプ | 説明 |
 |---|---------|--------|------|
 | 7 | `コスチューム下の色の [COMPONENT]` | Reporter | コスチュームの不透明ピクセルの下にあるステージ色を収集し、各成分の中央値を返す |
+| 7.5 | `コスチュームの [COLOR] の下の色の [COMPONENT]` | Reporter | コスチューム内の特定の色の直下にあるステージ色を収集し、各成分の中央値を返す。一致するピクセルがない場合は全体が透明のときと同じく回転中心座標の背景色（フォールバック）を返す |
 
-> **COMPONENT** メニュー: `R`, `G`, `B`, `H`, `S`, `V`
+> **COMPONENT** メニュー (カテゴリ2共通): `R`, `G`, `B`, `H`, `S`, `V`
 
 **アルゴリズム:**
 
-```
+#### コスチューム下の色の [COMPONENT]
 0. 自スプライトが ghost >= 100 または bounds が null（コスチューム完全透明）の場合
    → 回転中心座標の色を sampleColor3b で1点サンプルし、その成分を返す（フォールバック）
 1. renderer から自身の drawableID の bounds を取得
-2. bounds 内の各ピクセル (x, y) を走査
+2. bounds 内 of 各ピクセル (x, y) を走査
 3. drawable.isTouching(point) で自スプライトの不透明部分を判定
 4. 不透明部分のピクセルについて、自分を除いた候補 drawables の色を
    RenderWebGL.sampleColor3b() で取得（RGB、ghost エフェクト考慮済み）
 5. 各ピクセルの RGB を HSV に変換
 6. H/S/V 各チャンネルをソートし、中央値を計算（H は円環中央値）
 7. 要求された成分が RGB なら HSV→RGB 逆変換して返す
-```
+
+#### コスチュームの [COLOR] の下の色の [COMPONENT]
+0. 自スプライトが ghost >= 100 または bounds が null の場合
+   → 回転中心座標の色を sampleColor3b で1点サンプルし、その成分を返す（フォールバック）
+1. renderer から自身の drawableID の bounds を取得
+2. bounds 内の各ピクセル (x, y) を走査
+3. `sampleColor4b` を用いて、自スプライトの該当座標のピクセル色（ghost効果適用前。マスク `~ghostMask` を使用）をサンプリング
+4. サンプリングされた自ピクセルが、指定された `COLOR` と近似一致（上位6ビットが一致かつアルファ値 > 0）するか判定
+5. 一致するピクセルについて、自分を除いた候補 drawables の色を `RenderWebGL.sampleColor3b()` で取得
+6. 一致する座標が1つも存在しない場合
+   → 回転中心座標の色を sampleColor3b で1点サンプルし、その成分を返す（フォールバック）
+7. 収集したステージ色を HSV に変換し、ソートして中央値を算出して返す
 
 > [!NOTE]
 > **ghost エフェクトの扱い:**
@@ -169,6 +181,75 @@ colorBelowCostume(args, util) {
     const medianHSV = computeMedianHSV(rgbColors);
     return getMedianComponent(medianHSV, component);
 }
+
+// 2. コスチューム内の特定の色を調べる場合
+colorBelowCostumeColor(args, util) {
+    const component = args.COMPONENT; // 'R','G','B','H','S','V'
+    const matchColor = Cast.toRgbColorList(args.COLOR); // [r, g, b]
+    const renderer = this.runtime.renderer;
+    const drawableID = util.target.drawableID;
+    const drawable = renderer._allDrawables[drawableID];
+    const target = util.target;
+
+    const candidates = renderer._candidatesTouching(drawableID, renderer._visibleDrawList);
+    const bounds = renderer._touchingBounds(drawableID);
+
+    // ── フォールバック: ghost >= 100 または コスチューム完全透明 ──
+    const ghostValue = target.effects.ghost;
+    if (ghostValue >= 100 || bounds === null) {
+        const point = [target.x, target.y];
+        const color = new Uint8ClampedArray(3);
+        RenderWebGL.sampleColor3b(point, candidates, color);
+        const rgb = {r: color[0], g: color[1], b: color[2]};
+        return componentFromRgb(rgb, component);
+    }
+
+    drawable.updateCPURenderAttributes();
+
+    const rgbColors = [];
+    const point = [0, 0];
+    const selfColor = new Uint8ClampedArray(4);
+    const color = new Uint8ClampedArray(3);
+
+    // 自ピクセルの色判定時は ghost 影響を除外するため、ghostマスクのみ無効化して sampleColor4b を呼ぶ
+    const ghostMask = 1 << 3;
+    const mask = ~ghostMask;
+
+    const MAX_SAMPLES = 10000;
+    const totalPixels = bounds.width * bounds.height;
+    const step = Math.max(1, Math.ceil(Math.sqrt(totalPixels / MAX_SAMPLES)));
+
+    for (let y = bounds.bottom; y <= bounds.top; y += step) {
+        for (let x = bounds.left; x <= bounds.right; x += step) {
+            point[0] = x;
+            point[1] = y;
+
+            drawable.sampleColor4b(point, mask, selfColor);
+            if (selfColor[3] > 0) { // 完全透明ピクセルは除外
+                const rMatch = Math.abs(selfColor[0] - matchColor[0]) < 4;
+                const gMatch = Math.abs(selfColor[1] - matchColor[1]) < 4;
+                const bMatch = Math.abs(selfColor[2] - matchColor[2]) < 4;
+
+                if (rMatch && gMatch && bMatch) {
+                    RenderWebGL.sampleColor3b(point, candidates, color);
+                    rgbColors.push([color[0], color[1], color[2]]);
+                }
+            }
+        }
+    }
+
+    // ── フォールバック: 一致する色が見つからなかった場合 ──
+    if (rgbColors.length === 0) {
+        const fallbackPoint = [target.x, target.y];
+        RenderWebGL.sampleColor3b(fallbackPoint, candidates, color);
+        const rgb = {r: color[0], g: color[1], b: color[2]};
+        return componentFromRgb(rgb, component);
+    }
+
+    const medianHSV = computeMedianHSV(rgbColors);
+    return getMedianComponent(medianHSV, component);
+}
+```
 ```
 
 > [!WARNING]
@@ -355,6 +436,15 @@ getInfo() {
                 blockType: BlockType.REPORTER,
                 text: 'コスチューム下の色の [COMPONENT]',
                 arguments: {
+                    COMPONENT: { type: ArgumentType.STRING, menu: 'COMPONENT_NO_A_MENU', defaultValue: 'R' }
+                }
+            },
+            {
+                opcode: 'colorBelowCostumeColor',
+                blockType: BlockType.REPORTER,
+                text: 'コスチュームの [COLOR] の下の色の [COMPONENT]',
+                arguments: {
+                    COLOR: { type: ArgumentType.COLOR, defaultValue: '#ff0000' },
                     COMPONENT: { type: ArgumentType.STRING, menu: 'COMPONENT_NO_A_MENU', defaultValue: 'R' }
                 }
             },
