@@ -155,10 +155,10 @@ describe('color-utils', () => {
             expect(circularMedian([10, 20, 30])).toBe(20);
         });
 
-        test('[0, 1, 358, 359] → ~359.5 (wraparound, near 0/360)', () => {
+        test('[0, 1, 358, 359] → ~359.5 or 0 (wraparound, near 0/360)', () => {
             const result = circularMedian([0, 1, 358, 359]);
             // Should be near 0° (red), not 179.5° (cyan)
-            expect(result).toBeGreaterThan(355);
+            expect(result > 355 || result < 5).toBe(true);
         });
 
         test('[350, 355, 5, 10] → near 0 (wraparound)', () => {
@@ -169,6 +169,17 @@ describe('color-utils', () => {
 
         test('[180] → 180', () => {
             expect(circularMedian([180])).toBe(180);
+        });
+
+        test('returns integer even for even-sized arrays with fractional average (e.g., [0, 9] -> 5 or 4)', () => {
+            const result = circularMedian([0, 9]);
+            expect(Number.isInteger(result)).toBe(true);
+        });
+
+        test('handles exactly opposite angles [0, 180] consistently and returns an integer', () => {
+            const result = circularMedian([0, 180]);
+            expect(Number.isInteger(result)).toBe(true);
+            expect(result).toBe(270); // Current implementation returns 270
         });
     });
 

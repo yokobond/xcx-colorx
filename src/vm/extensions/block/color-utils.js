@@ -182,8 +182,8 @@ export function circularMedian (angles) {
         ? unwrapped[mid]
         : (unwrapped[mid - 1] + unwrapped[mid]) / 2;
 
-    // Wrap back
-    return (medianVal + refAngle) % 360;
+    // Wrap back and ensure integer result
+    return Math.round(medianVal + refAngle) % 360;
 }
 
 /**
