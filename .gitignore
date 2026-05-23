@@ -8,6 +8,7 @@ src/vm/*
 apm_modules/
 
 # Local Agent files
+.agents/
 .claude/
 .github/
 .cursor/
