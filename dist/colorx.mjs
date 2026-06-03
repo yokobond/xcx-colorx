@@ -19,7 +19,7 @@ var translations$1 = {
 }
 };
 
-var version$1 = "0.0.0";
+var version$1 = "0.1.0";
 
 /**
  * This is an extension for Xcratch.
@@ -778,6 +778,7 @@ var en = {
 	"colorx.name": "ColorX",
 	"colorx.colorComponent": "[COLOR] [COMPONENT]",
 	"colorx.colorBelowCostume": "color below costume [COMPONENT]",
+	"colorx.colorBelowCostumeColor": "color below costume [COLOR] [COMPONENT]",
 	"colorx.rgbToColor": "R [R] G [G] B [B] A [A] as color",
 	"colorx.hsvToColor": "H [H] S [S] V [V] A [A] as color",
 	"colorx.rgbToHsvComponent": "R [R] G [G] B [B] [HSV_COMPONENT]",
@@ -787,8 +788,9 @@ var ja = {
 	"colorx.name": "ColorX",
 	"colorx.colorComponent": "[COLOR] の [COMPONENT]",
 	"colorx.colorBelowCostume": "コスチューム下の色の [COMPONENT]",
-	"colorx.rgbToColor": "R [R] G [G] B [B] 不透明度 [A] を色にする",
-	"colorx.hsvToColor": "H [H] S [S] V [V] 不透明度 [A] を色にする",
+	"colorx.colorBelowCostumeColor": "コスチュームの [COLOR] の下の色の [COMPONENT]",
+	"colorx.rgbToColor": "R [R] G [G] B [B] 不透明度 [A] の色",
+	"colorx.hsvToColor": "H [H] S [S] V [V] 不透明度 [A] の色",
 	"colorx.rgbToHsvComponent": "R [R] G [G] B [B] の [HSV_COMPONENT]",
 	"colorx.hsvToRgbComponent": "H [H] S [S] V [V] の [RGB_COMPONENT]"
 };
@@ -799,8 +801,9 @@ var translations = {
 	"colorx.name": "ColorX",
 	"colorx.colorComponent": "[COLOR] の [COMPONENT]",
 	"colorx.colorBelowCostume": "コスチュームしたのいろの [COMPONENT]",
-	"colorx.rgbToColor": "R [R] G [G] B [B] ふとうめいど [A] をいろにする",
-	"colorx.hsvToColor": "H [H] S [S] V [V] ふとうめいど [A] をいろにする",
+	"colorx.colorBelowCostumeColor": "コスチュームの [COLOR] の したの いろの [COMPONENT]",
+	"colorx.rgbToColor": "R [R] G [G] B [B] ふとうめいど [A] の いろ",
+	"colorx.hsvToColor": "H [H] S [S] V [V] ふとうめいど [A] の いろ",
 	"colorx.rgbToHsvComponent": "R [R] G [G] B [B] の [HSV_COMPONENT]",
 	"colorx.hsvToRgbComponent": "H [H] S [S] V [V] の [RGB_COMPONENT]"
 }
@@ -878,6 +881,15 @@ function _toConsumableArray(r) {
 // ─── Scale conversion helpers ───────────────────────────────────────
 
 /**
+ * Clamps a value between 0 and 100.
+ * @param {number} val
+ * @returns {number}
+ */
+function clamp100(val) {
+  return Math.max(0, Math.min(100, val));
+}
+
+/**
  * Convert internal RGB (0–255) + A (0–255) to 0–100 scale for a given component.
  * @param {{r:number, g:number, b:number, a?:number}} rgb - internal RGB object
  * @param {string} component - 'R','G','B','H','S','V','A'
@@ -908,6 +920,51 @@ function componentFromRgb(rgb, component) {
 }
 
 /**
+ * Parses a Scratch color argument into an {r, g, b, a} object.
+ * Supports #RRGGBBAA hex strings and standard Scratch numerical representation.
+ * Explicitly preserves a=0 when given as a number, avoiding Scratch VM's a=255 fallback.
+ * @param {*} value - Scratch color argument (Hex string or number)
+ * @returns {{r:number, g:number, b:number, a:number}}
+ */
+function parseScratchColor(value) {
+  if (typeof value === 'string' && value.startsWith('#')) {
+    // Custom support for #RRGGBBAA
+    if (value.length === 9) {
+      return {
+        r: parseInt(value.slice(1, 3), 16),
+        g: parseInt(value.slice(3, 5), 16),
+        b: parseInt(value.slice(5, 7), 16),
+        a: parseInt(value.slice(7, 9), 16)
+      };
+    }
+    // Fallback to Scratch VM standard Hex parser
+    var color = Color.hexToRgb(value);
+    return color || {
+      r: 0,
+      g: 0,
+      b: 0,
+      a: 255
+    };
+  }
+
+  // Parse as numerical ARGB representation
+  var decimal = Cast.toNumber(value);
+  var a = decimal >> 24 & 0xFF;
+  var r = decimal >> 16 & 0xFF;
+  var g = decimal >> 8 & 0xFF;
+  var b = decimal & 0xFF;
+
+  // Maintain standard Scratch behavior for the pure '0' fallback,
+  // otherwise preserve a=0 transparent cases.
+  return {
+    r: r,
+    g: g,
+    b: b,
+    a: a === 0 && decimal === 0 ? 255 : a
+  };
+}
+
+/**
  * Convert user-facing 0–100 RGB values to internal 0–255 RGB object.
  * @param {number} r100 - R in 0–100
  * @param {number} g100 - G in 0–100
@@ -916,9 +973,9 @@ function componentFromRgb(rgb, component) {
  */
 function rgb100ToInternal(r100, g100, b100) {
   return {
-    r: Math.round(r100 / 100 * 255),
-    g: Math.round(g100 / 100 * 255),
-    b: Math.round(b100 / 100 * 255)
+    r: Math.round(clamp100(r100) / 100 * 255),
+    g: Math.round(clamp100(g100) / 100 * 255),
+    b: Math.round(clamp100(b100) / 100 * 255)
   };
 }
 
@@ -931,9 +988,9 @@ function rgb100ToInternal(r100, g100, b100) {
  */
 function hsv100ToInternal(h100, s100, v100) {
   return {
-    h: h100 / 100 * 360,
-    s: s100 / 100,
-    v: v100 / 100
+    h: clamp100(h100) / 100 * 360,
+    s: clamp100(s100) / 100,
+    v: clamp100(v100) / 100
   };
 }
 
@@ -1006,8 +1063,8 @@ function circularMedian(angles) {
   var mid = Math.floor(unwrapped.length / 2);
   var medianVal = unwrapped.length % 2 ? unwrapped[mid] : (unwrapped[mid - 1] + unwrapped[mid]) / 2;
 
-  // Wrap back
-  return (medianVal + refAngle) % 360;
+  // Wrap back and ensure integer result
+  return Math.round(medianVal + refAngle) % 360;
 }
 
 /**
@@ -1189,6 +1246,25 @@ var ExtensionBlocks = /*#__PURE__*/function () {
               defaultValue: 'R'
             }
           }
+        }, {
+          opcode: 'colorBelowCostumeColor',
+          blockType: BlockType.REPORTER,
+          text: formatMessage({
+            id: 'colorx.colorBelowCostumeColor',
+            default: 'color below costume [COLOR] [COMPONENT]',
+            description: 'get median color component below costume color'
+          }),
+          arguments: {
+            COLOR: {
+              type: ArgumentType.COLOR,
+              defaultValue: '#ff0000'
+            },
+            COMPONENT: {
+              type: ArgumentType.STRING,
+              menu: 'COMPONENT_NO_A_MENU',
+              defaultValue: 'R'
+            }
+          }
         }, '---',
         // ── Category 3: Color composition ──
         {
@@ -1333,7 +1409,7 @@ var ExtensionBlocks = /*#__PURE__*/function () {
   }, {
     key: "colorComponent",
     value: function colorComponent(args) {
-      var rgb = Cast.toRgbColorObject(args.COLOR);
+      var rgb = parseScratchColor(args.COLOR);
       var component = Cast.toString(args.COMPONENT).toUpperCase();
       return componentFromRgb(rgb, component);
     }
@@ -1405,6 +1481,87 @@ var ExtensionBlocks = /*#__PURE__*/function () {
       return getMedianComponent(medianHSV, component);
     }
 
+    /**
+     * Get the median color component below the specified color in this sprite's costume.
+     * @param {object} args - block arguments
+     * @param {string} args.COLOR - which color to look below
+     * @param {string} args.COMPONENT - which component to return
+     * @param {object} util - block utility with target reference
+     * @returns {number} component value in 0–100
+     */
+  }, {
+    key: "colorBelowCostumeColor",
+    value: function colorBelowCostumeColor(args, util) {
+      var targetColor = parseScratchColor(args.COLOR);
+      var component = Cast.toString(args.COMPONENT).toUpperCase();
+      var renderer = this.runtime.renderer;
+      if (!renderer) return 0;
+      var drawableID = util.target.drawableID;
+      var drawable = renderer._allDrawables[drawableID];
+      if (!drawable) return 0;
+      var target = util.target;
+
+      // Get candidate drawables (everything visible except self)
+      var candidates = renderer._candidatesTouching(drawableID, renderer._visibleDrawList);
+      var bounds = renderer._touchingBounds(drawableID);
+
+      // Fallback: ghost >= 100 or fully transparent costume
+      var ghostValue = target.effects ? target.effects.ghost || 0 : 0;
+      if (ghostValue >= 100 || bounds === null) {
+        var _point2 = [target.x, target.y];
+        var _color2 = new Uint8ClampedArray(3);
+        renderer.constructor.sampleColor3b(_point2, candidates, _color2);
+        var rgb = {
+          r: _color2[0],
+          g: _color2[1],
+          b: _color2[2]
+        };
+        return componentFromRgb(rgb, component);
+      }
+      drawable.updateCPURenderAttributes();
+      var rgbColors = [];
+      var point = [0, 0];
+      var color = new Uint8ClampedArray(3);
+      var costumeColor = new Uint8ClampedArray(4);
+
+      // Dynamic step for performance: cap at MAX_SAMPLES
+      var totalPixels = bounds.width * bounds.height;
+      var step = Math.max(1, Math.ceil(Math.sqrt(totalPixels / MAX_SAMPLES)));
+      var ghostMask = renderer._shaderManager && renderer._shaderManager.constructor && renderer._shaderManager.constructor.EFFECT_INFO && renderer._shaderManager.constructor.EFFECT_INFO.ghost ? renderer._shaderManager.constructor.EFFECT_INFO.ghost.mask : 64; // 1 << 6
+      var effectMask = ~ghostMask;
+      var targetRGB = [targetColor.r, targetColor.g, targetColor.b];
+      var maskMatches = function maskMatches(a, b) {
+        return a[3] > 0 && (a[0] & 252) === (b[0] & 252) && (a[1] & 252) === (b[1] & 252) && (a[2] & 252) === (b[2] & 252);
+      };
+      for (var y = bounds.bottom; y <= bounds.top; y += step) {
+        for (var x = bounds.left; x <= bounds.right; x += step) {
+          point[0] = x;
+          point[1] = y;
+          if (drawable.isTouching(point)) {
+            drawable.constructor.sampleColor4b(point, drawable, costumeColor, effectMask);
+            if (maskMatches(costumeColor, targetRGB)) {
+              renderer.constructor.sampleColor3b(point, candidates, color);
+              rgbColors.push([color[0], color[1], color[2]]);
+            }
+          }
+        }
+      }
+      if (rgbColors.length === 0) {
+        var fallbackPoint = [target.x, target.y];
+        renderer.constructor.sampleColor3b(fallbackPoint, candidates, color);
+        var _rgb = {
+          r: color[0],
+          g: color[1],
+          b: color[2]
+        };
+        return componentFromRgb(_rgb, component);
+      }
+
+      // Compute median in HSV space
+      var medianHSV = computeMedianHSV(rgbColors);
+      return getMedianComponent(medianHSV, component);
+    }
+
     // ── Category 3: Color composition & conversion ──────────────────
 
     /**
@@ -1415,10 +1572,10 @@ var ExtensionBlocks = /*#__PURE__*/function () {
   }, {
     key: "rgbToColor",
     value: function rgbToColor(args) {
-      var r = Math.round(Cast.toNumber(args.R) / 100 * 255);
-      var g = Math.round(Cast.toNumber(args.G) / 100 * 255);
-      var b = Math.round(Cast.toNumber(args.B) / 100 * 255);
-      var a = Math.round(Cast.toNumber(args.A) / 100 * 255);
+      var r = Math.round(clamp100(Cast.toNumber(args.R)) / 100 * 255);
+      var g = Math.round(clamp100(Cast.toNumber(args.G)) / 100 * 255);
+      var b = Math.round(clamp100(Cast.toNumber(args.B)) / 100 * 255);
+      var a = Math.round(clamp100(Cast.toNumber(args.A)) / 100 * 255);
       // Prevent a=0 from being treated as fully opaque (255) by Scratch's decimalToRgb
       if (a === 0) a = 1;
       // Return as Scratch decimal color (ARGB)
@@ -1435,7 +1592,7 @@ var ExtensionBlocks = /*#__PURE__*/function () {
     value: function hsvToColor(args) {
       var hsv = hsv100ToInternal(Cast.toNumber(args.H), Cast.toNumber(args.S), Cast.toNumber(args.V));
       var rgb = Color.hsvToRgb(hsv);
-      var a = Math.round(Cast.toNumber(args.A) / 100 * 255);
+      var a = Math.round(clamp100(Cast.toNumber(args.A)) / 100 * 255);
       if (a === 0) a = 1;
       return ((a & 0xFF) << 24 | (rgb.r & 0xFF) << 16 | (rgb.g & 0xFF) << 8 | rgb.b & 0xFF) >>> 0;
     }

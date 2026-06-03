@@ -1,0 +1,11 @@
+{
+  "extensionId": "colorx",
+  "versions": [
+    {
+      "version": "0.1.0",
+      "buildDate": "2026-06-03T06:50:39.149Z",
+      "module": "0.1.0/colorx.mjs"
+    }
+  ],
+  "latest": "0.1.0"
+}
