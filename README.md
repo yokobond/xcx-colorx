@@ -1,7 +1,7 @@
 # ColorX
 An example extension for [Xcratch](https://xcratch.github.io/)
 
-This extension add extra-block "do it", that executes string in its input field as a sentence in Javascript and return the result.
+This extension provides blocks for extracting numerical color data from the stage and converting between RGB and HSV color spaces.
 
 
 ## ✨ What You Can Do With This Extension
@@ -9,6 +9,30 @@ This extension add extra-block "do it", that executes string in its input field 
 Play [Example Project](https://xcratch.github.io/editor/#https://yokobond.github.io/xcx-colorx/projects/example.sb3) to look at what you can do with "ColorX" extension. 
 <iframe src="https://xcratch.github.io/editor/player#https://yokobond.github.io/xcx-colorx/projects/example.sb3" width="540px" height="460px"></iframe>
 
+Drag the `color picker` sprite to display the color of the background or sprite beneath it on the `detected color` sprite.
+
+
+## 🧩 Available Blocks
+
+### 1. Color Sensing
+* **`color below costume [COMPONENT]`**
+  * Gets the median color component (R / G / B / H / S / V) below the opaque parts of the sprite's costume, returning a value from 0 to 100.
+* **`color below costume [COLOR] [COMPONENT]`**
+  * Gets the median color component (R / G / B / H / S / V) below the specified color in the sprite's costume, returning a value from 0 to 100.
+
+### 2. Color Composition
+* **`R [R] G [G] B [B] A [A] as color`**
+  * Creates a Scratch color number from the specified RGB + opacity values (0 to 100).
+* **`H [H] S [S] V [V] A [A] as color`**
+  * Creates a Scratch color number from the specified HSV + opacity values (0 to 100).
+
+### 3. Color Conversion
+* **`[COLOR] [COMPONENT]`**
+  * Extracts the value (0 to 100) of the specified component (R / G / B / H / S / V / A) from a Scratch color.
+* **`R [R] G [G] B [B] [HSV_COMPONENT]`**
+  * Converts RGB values (0 to 100) to the specified HSV component (H / S / V), returning a value from 0 to 100.
+* **`H [H] S [S] V [V] [RGB_COMPONENT]`**
+  * Converts HSV values (0 to 100) to the specified RGB component (R / G / B), returning a value from 0 to 100.
 
 ## How to Use in Xcratch
 
