@@ -1,25 +1,26 @@
 lockfile_version: '1'
-generated_at: '2026-05-17T12:13:09.154308+00:00'
-apm_version: 0.13.0
+generated_at: '2026-06-03T10:28:39.512607+00:00'
+apm_version: 0.16.1
 dependencies:
 - repo_url: xcratch/xcratch-skills
   host: github.com
-  resolved_commit: 9ac2a212e2f7c3f3bca1c09f3c1c3b6efd107e3d
+  resolved_commit: da695480b25dcc405d76b93c36caf7e7165c7413
   package_type: skill_bundle
   deployed_files:
-  - .agents/skills/xcratch-extension-create
-  - .agents/skills/xcratch-extension-debug
-  - .agents/skills/xcratch-extension-debug-auto
-  content_hash: sha256:658c06faf5f13ff0a018937092330e89d85eb1d480d125eaa520c4c8e4c4a25d
+  - .claude/skills/xcratch-extension-create
+  - .claude/skills/xcratch-extension-debug
+  - .claude/skills/xcratch-extension-debug-auto
+  - .claude/skills/xcratch-extension-stretch3
+  content_hash: sha256:32e710226abf999ca8d6d0fbecbbac58c66256cacac7b04b55141775600cbf98
 - repo_url: yokobond/scratch-skills
   host: github.com
-  resolved_commit: bc163c7af7557d106634619cf321a3598f25d240
+  resolved_commit: eb65775e7852f5413fe60be4fee6bdf5f37c3aaf
   package_type: skill_bundle
   deployed_files:
-  - .agents/skills/scratch-block-dragging
-  - .agents/skills/scratch-costume-insert
-  - .agents/skills/scratch-project-edit
-  - .agents/skills/scratch-project-file
-  - .agents/skills/scratch-project-inspect
-  - .agents/skills/scratch-sprite-library
-  content_hash: sha256:141c2f348224480e8a9b697da99b52872ccb360757283187bf2688b87d89ddf1
+  - .claude/skills/scratch-block-dragging
+  - .claude/skills/scratch-costume-insert
+  - .claude/skills/scratch-project-edit
+  - .claude/skills/scratch-project-file
+  - .claude/skills/scratch-project-inspect
+  - .claude/skills/scratch-sprite-library
+  content_hash: sha256:402c106e96be522d8e130d299d55f4a34a1517a6693e4e202da1a6318a71050e
