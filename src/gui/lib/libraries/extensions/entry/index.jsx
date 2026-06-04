@@ -32,7 +32,7 @@ const entry = {
     insetIconURL: insetIconURL,
     get description () {
         return `${formatMessage({
-            defaultMessage: 'an extension for Xcratch',
+            defaultMessage: 'Get color components (R/G/B/H/S/V/A) and compose colors from numerical values.',
             description: 'Description for this extension',
             id: 'colorx.entry.description'
         })} (${version})`;

@@ -1,14 +1,14 @@
 {
   "en": {
     "colorx.entry.name": "ColorX",
-    "colorx.entry.description": "Description of this extension"
+    "colorx.entry.description": "Get color components (R/G/B/H/S/V/A) and compose colors from numerical values."
   },
   "ja": {
     "colorx.entry.name": "ColorX",
-    "colorx.entry.description": "拡張機能の説明"
+    "colorx.entry.description": "色の成分（R/G/B/H/S/V/A）を取得したり、数値から色を作ることができます。"
   },
   "ja-Hira": {
     "colorx.entry.name": "ColorX",
-    "colorx.entry.description": "かくちょうきのうのせつめい"
+    "colorx.entry.description": "いろの せいぶん（R/G/B/H/S/V/A）を とったり、すうち から いろ を つくることが できます。"
   }
 }

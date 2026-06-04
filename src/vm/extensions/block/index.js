@@ -129,29 +129,7 @@ class ExtensionBlocks {
             blockIconURI: blockIcon,
             showStatusButton: false,
             blocks: [
-                // ── Category 1: Color component extraction ──
-                {
-                    opcode: 'colorComponent',
-                    blockType: BlockType.REPORTER,
-                    text: formatMessage({
-                        id: 'colorx.colorComponent',
-                        default: '[COLOR] [COMPONENT]',
-                        description: 'get a component value from a color'
-                    }),
-                    arguments: {
-                        COLOR: {
-                            type: ArgumentType.COLOR,
-                            defaultValue: '#ff0000'
-                        },
-                        COMPONENT: {
-                            type: ArgumentType.STRING,
-                            menu: 'COMPONENT_MENU',
-                            defaultValue: 'R'
-                        }
-                    }
-                },
-                '---',
-                // ── Category 2: Color below costume (median) ──
+                // ── Color below costume (median) ──
                 {
                     opcode: 'colorBelowCostume',
                     blockType: BlockType.REPORTER,
@@ -189,7 +167,7 @@ class ExtensionBlocks {
                     }
                 },
                 '---',
-                // ── Category 3: Color composition ──
+                // ── Color composition ──
                 {
                     opcode: 'rgbToColor',
                     blockType: BlockType.REPORTER,
@@ -221,7 +199,27 @@ class ExtensionBlocks {
                     }
                 },
                 '---',
-                // ── Category 3: Color space conversion ──
+                // ── Color space conversion ──
+                {
+                    opcode: 'colorComponent',
+                    blockType: BlockType.REPORTER,
+                    text: formatMessage({
+                        id: 'colorx.colorComponent',
+                        default: '[COLOR] [COMPONENT]',
+                        description: 'get a component value from a color'
+                    }),
+                    arguments: {
+                        COLOR: {
+                            type: ArgumentType.COLOR,
+                            defaultValue: '#ff0000'
+                        },
+                        COMPONENT: {
+                            type: ArgumentType.STRING,
+                            menu: 'COMPONENT_MENU',
+                            defaultValue: 'R'
+                        }
+                    }
+                },
                 {
                     opcode: 'rgbToHsvComponent',
                     blockType: BlockType.REPORTER,
